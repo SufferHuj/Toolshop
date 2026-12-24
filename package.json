@@ -1,0 +1,47 @@
+{
+  "name": "qa-ts-playwright-toolshop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reference QA Automation Framework in TypeScript + Playwright + Zod + MariaDB against Dockerized Toolshop",
+  "scripts": {
+    "sut:up": "node scripts/sut.mjs up",
+    "sut:down": "node scripts/sut.mjs down",
+    "sut:stop": "node scripts/sut.mjs stop",
+    "sut:reset": "node scripts/sut.mjs reset",
+    "sut:status": "node scripts/sut.mjs status",
+    "clean:reports": "node scripts/clean-reports.mjs",
+    "pretest": "node scripts/clean-reports.mjs",
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:db": "playwright test --grep @db",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui-chromium",
+    "test:mock": "playwright test --project=mocked",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^9.6.0",
+    "dotenv": "^16.4.7",
+    "mysql2": "^3.13.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "@playwright/test": "^1.51.1",
+    "@types/node": "^22.13.10",
+    "allure-js-commons": "^3.2.0",
+    "allure-playwright": "^3.2.0",
+    "eslint": "^9.22.0",
+    "eslint-config-prettier": "^10.1.1",
+    "eslint-plugin-playwright": "^2.2.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  }
+}

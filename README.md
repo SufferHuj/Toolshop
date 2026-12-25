@@ -42,11 +42,13 @@ flowchart LR
 
 ```text
 qa-ts-playwright-toolshop/
-├── .github/workflows/ci.yml        # CI: static check -> Docker SUT -> 32 tests -> artifacts
+├── .github/workflows/ci.yml        # CI: quality-gate -> Docker E2E -> Allure GitHub Pages
 ├── docker/
-│   └── docker-compose.toolshop.yml # Локальный стенд Toolshop (UI + API + MariaDB)
+│   ├── docker-compose.toolshop.yml # Локальный стенд Toolshop (UI + API + Nginx + MariaDB)
+│   └── vhost.conf                  # Multi-arch Nginx FastCGI-конфигурация для Laravel API
 ├── scripts/
 │   ├── sut.mjs                     # Кроссплатформенный оркестратор Docker + seed + health-wait
+│   ├── ci-summary.mjs              # Генератор GitHub Step Summary и метаданных Allure
 │   └── clean-reports.mjs           # Очистка старых отчётов перед полным прогоном
 ├── src/
 │   ├── config/

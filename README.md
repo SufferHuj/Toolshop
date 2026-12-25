@@ -86,23 +86,7 @@ qa-ts-playwright-toolshop/
 
 ---
 
-## 3. Ключевые архитектурные практики (о чём рассказывать на интервью)
-
-1. **API-driven `storageState` за ~150 мс (`tests/setup/auth.setup.ts`):** вместо медленного логина через UI-форму setup-проект получает JWT по HTTP и формирует `localStorage['auth-token']` напрямую.
-2. **Гибридный Full-Stack E2E (`API → UI → MariaDB` за ~3.8 сек):** предусловия (регистрация покупателя и наполнение корзины) создаются через API, сессия одноразово инжектируется в браузер через sentinel в `BasePage.injectSession`, заказ проводится через UI-визард, а результат сверяется сразу в **3 слоях**: UI (`/account/invoices`), REST API и 3 связанные таблицы MariaDB (`invoices`, `invoice_items`, `payments`).
-3. **Защита от скрытых гонок SPA без единого `waitForTimeout`:**
-   - синхронизация фильтров и поиска с Angular 20 (включая новый HTTP-метод `QUERY`) через `Promise.all([page.waitForResponse(...), action()])` + web-first `expect(cardNames).toHaveText(...)`;
-   - на чекауте — сверка полей реактивной формы с реальным ответом `/postcode-lookup` до перехода к оплате;
-   - в тесте медленной сети — детерминированный **Promise-гейт** (`holdCatalogResponse`) вместо `setTimeout`.
-4. **Контрактно-валидируемые гибридные моки (`src/mocks/network.mocks.ts`):** синтетические ответы `page.route` и модифицированные живые ответы `route.fetch()` (поверх локального Docker-стенда) прогоняются через боевые `Zod`-схемы (`paginatedProductsSchema`, `productDetailSchema`), что исключает дрейф моков при эволюции бэкенда.
-5. **Безопасность и изоляция данных:**
-   - проверка RBAC (`customer` → `403`, `admin` → `200` на `GET /users`) и **BOLA/IDOR** (недоступность чужого инвойса по ULID);
-   - проверка в MariaDB, что пароль хранится строго в виде `bcrypt`-хэша (`$2y$...`);
-   - негативные тесты логина работают только на одноразовых Faker-аккаунтах, не затрагивая счётчик `failed_login_attempts` сидированных пользователей.
-
----
-
-## 4. Быстрый старт и команды
+## 3. Быстрый старт и команды
 
 Требования: **Node.js 22+** и запущенный **Docker Desktop**.
 
@@ -133,9 +117,3 @@ npm test
 | `npm run clean:reports`                       | Очистить `allure-results`, `playwright-report` и `test-results`                   |
 | `npm run sut:reset`                           | Чистый сброс и пополнение остатков товаров (`migrate:fresh --seed --force`)       |
 | `npm run sut:stop` / `npm run sut:down`       | Остановить контейнеры / удалить контейнеры и тома стенда                          |
-
-> **Эксплуатационные заметки:**
->
-> - При многократных локальных прогонах тесты покупок расходуют `products.stock` в MariaDB (`ProductsApiClient.findFirstInStockProduct()` автоматически обходит следующие страницы каталога, а для полного сброса остатков предусмотрен `npm run sut:reset`).
-> - В `ToolshopDbClient` запрет мутаций обеспечен программно (`SELECT`-гард + `multipleStatements: false`); в продакшен-окружениях его дополняют выделенным пользователем БД с правами `GRANT SELECT`.
-> - Время жизни JWT стенда (`expires_in: 300`, 5 минут) с большим запасом покрывает весь сьют (~19 сек); при масштабировании до сотен долгих UI-тестов токен выносится в lazy-обновляемую worker-фикстуру с проверкой `exp`.

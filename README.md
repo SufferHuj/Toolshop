@@ -1,6 +1,9 @@
-# QA Automation Framework — TypeScript + Playwright + Zod + MariaDB (Toolshop)
+# Toolshop — QA Automation Framework (TypeScript + Playwright + Zod + MariaDB)
 
-Эталонный фреймворк автоматизации тестирования веб-приложения и микросервисного бэкенда на современном стеке **TypeScript 5 (`strict`) + Playwright Test + Zod + `mysql2` + Allure**, развёрнутый поверх полностью автономного Docker-стенда **Practice Software Testing (Toolshop v5)**.
+[![CI & Allure Report](https://github.com/SufferHuj/Toolshop/actions/workflows/ci.yml/badge.svg)](https://github.com/SufferHuj/Toolshop/actions/workflows/ci.yml)
+[![Allure Report](https://img.shields.io/badge/Allure_Report-GitHub_Pages-FF6C37)](https://sufferhuj.github.io/Toolshop/)
+
+Эталонный фреймворк автоматизации тестирования веб-приложения и микросервисного бэкенда на современном стеке **TypeScript 5 (`strict`) + Playwright Test + Zod v4 + `mysql2` + Allure**, развёрнутый поверх полностью автономного Docker-стенда **Practice Software Testing (Toolshop v5)**.
 
 ---
 

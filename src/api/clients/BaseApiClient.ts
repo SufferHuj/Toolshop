@@ -104,7 +104,7 @@ export abstract class BaseApiClient {
     });
   }
 
-  protected async executeAndParse<TSchema extends z.ZodTypeAny>(
+  protected async executeAndParse<TSchema extends z.ZodType>(
     stepTitle: string,
     action: () => Promise<APIResponse>,
     expectedStatus: number | number[],
@@ -125,7 +125,7 @@ export abstract class BaseApiClient {
         );
       }
 
-      return parsed.data as z.infer<TSchema>;
+      return parsed.data;
     });
   }
 }

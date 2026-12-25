@@ -26,11 +26,11 @@ export const registerUserRequestSchema = z.object({
   phone: z.string().min(6).max(24),
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   password: z.string().min(8),
-  email: z.string().email().max(256),
+  email: z.email().max(256),
 });
 
 export const loginRequestSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   password: z.string().min(1),
 });
 
@@ -44,7 +44,7 @@ export const userResponseSchema = z.object({
   id: z.string().min(10),
   first_name: z.string().min(1),
   last_name: z.string().min(1),
-  email: z.string().email(),
+  email: z.email(),
   phone: z.string().nullable(),
   dob: z.string().nullable(),
   provider: z.string().nullable().optional(),

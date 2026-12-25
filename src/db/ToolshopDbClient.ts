@@ -39,7 +39,7 @@ export class ToolshopDbClient {
     }
   }
 
-  private async selectMany<TSchema extends z.ZodTypeAny>(
+  private async selectMany<TSchema extends z.ZodType>(
     stepTitle: string,
     sql: string,
     params: ReadonlyArray<string | number>,
@@ -58,7 +58,7 @@ export class ToolshopDbClient {
               `Raw row: ${JSON.stringify(row)}`,
           );
         }
-        return parsed.data as z.infer<TSchema>;
+        return parsed.data;
       });
     });
   }

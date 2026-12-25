@@ -41,7 +41,7 @@ flowchart LR
 qa-ts-playwright-toolshop/
 ├── .github/workflows/ci.yml        # CI: static check -> Docker SUT -> 32 tests -> artifacts
 ├── docker/
-│   └── docker-compose.toolshop.yml # Локальный стенд Toolshop (UI + API + MariaDB + Mailpit)
+│   └── docker-compose.toolshop.yml # Локальный стенд Toolshop (UI + API + MariaDB)
 ├── scripts/
 │   ├── sut.mjs                     # Кроссплатформенный оркестратор Docker + seed + health-wait
 │   └── clean-reports.mjs           # Очистка старых отчётов перед полным прогоном
@@ -115,16 +115,22 @@ npm test
 
 ### Полезные скрипты
 
-| Команда                                 | Описание                                                                          |
-| --------------------------------------- | --------------------------------------------------------------------------------- |
-| `npm run check`                         | Статический контроль качества: `tsc --noEmit` + `eslint .` + `prettier --check .` |
-| `npm run test:smoke`                    | Быстрый прогон критического `@smoke`-среза                                        |
-| `npm run test:api`                      | Все API, контрактные, RBAC и BOLA-тесты (`--project=api`)                         |
-| `npm run test:ui`                       | Все UI и гибридные E2E-тесты (`--project=ui-chromium`)                            |
-| `npm run test:db`                       | Сквозные тесты персистентности и реляционной целостности MariaDB (`--grep @db`)   |
-| `npm run test:mock`                     | Гибридные тесты устойчивости UI (`route.fulfill` + `route.fetch` поверх стенда)   |
-| `npm run report`                        | Открыть HTML-отчёт Playwright (с трейсами при падениях)                           |
-| `npx allure serve allure-results`       | Сгенерировать и открыть локальный интерактивный Allure-отчёт                      |
-| `npm run clean:reports`                 | Очистить `allure-results`, `playwright-report` и `test-results`                   |
-| `npm run sut:reset`                     | Чистый сброс и повторное заполнение БД (`migrate:fresh --seed --force`)           |
-| `npm run sut:stop` / `npm run sut:down` | Остановить контейнеры / удалить контейнеры и тома стенда                          |
+| Команда                                       | Описание                                                                          |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `npm run check`                               | Статический контроль качества: `tsc --noEmit` + `eslint .` + `prettier --check .` |
+| `npm run test:smoke`                          | Быстрый прогон критического `@smoke`-среза                                        |
+| `npm run test:api`                            | Все API, контрактные, RBAC и BOLA-тесты (`--project=api`)                         |
+| `npm run test:ui`                             | Все UI и гибридные E2E-тесты (`--project=ui-chromium`)                            |
+| `npm run test:db`                             | Сквозные тесты персистентности и реляционной целостности MariaDB (`--grep @db`)   |
+| `npm run test:mock`                           | Гибридные тесты устойчивости UI (`route.fulfill` + `route.fetch` поверх стенда)   |
+| `npm run report`                              | Открыть HTML-отчёт Playwright (с трейсами при падениях, не требует Java)          |
+| `npx allure-commandline serve allure-results` | Сгенерировать и открыть локальный Allure-отчёт (требуется установленная Java 8+)  |
+| `npm run clean:reports`                       | Очистить `allure-results`, `playwright-report` и `test-results`                   |
+| `npm run sut:reset`                           | Чистый сброс и пополнение остатков товаров (`migrate:fresh --seed --force`)       |
+| `npm run sut:stop` / `npm run sut:down`       | Остановить контейнеры / удалить контейнеры и тома стенда                          |
+
+> **Эксплуатационные заметки:**
+>
+> - При многократных локальных прогонах тесты покупок расходуют `products.stock` в MariaDB (`ProductsApiClient.findFirstInStockProduct()` автоматически обходит следующие страницы каталога, а для полного сброса остатков предусмотрен `npm run sut:reset`).
+> - В `ToolshopDbClient` запрет мутаций обеспечен программно (`SELECT`-гард + `multipleStatements: false`); в продакшен-окружениях его дополняют выделенным пользователем БД с правами `GRANT SELECT`.
+> - Время жизни JWT стенда (`expires_in: 300`, 5 минут) с большим запасом покрывает весь сьют (~19 сек); при масштабировании до сотен долгих UI-тестов токен выносится в lazy-обновляемую worker-фикстуру с проверкой `exp`.

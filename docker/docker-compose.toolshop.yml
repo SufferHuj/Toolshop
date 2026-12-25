@@ -16,28 +16,17 @@ services:
       timeout: 5s
       retries: 20
 
-  mailpit:
-    image: axllent/mailpit:latest
-    ports:
-      - '1025:1025'
-      - '8025:8025'
-
   laravel-api:
     image: testsmith/practice-software-testing-sprint5-api:latest
     depends_on:
       mariadb:
         condition: service_healthy
-      mailpit:
-        condition: service_started
     environment:
       PHP_OPCACHE_VALIDATE_TIMESTAMPS: '1'
       DB_PORT: '3306'
       DB_HOST: 'mariadb'
       host: 'localhost'
       DISABLE_LOGGING: 'true'
-      MAIL_MAILER: 'smtp'
-      MAIL_HOST: 'mailpit'
-      MAIL_PORT: '1025'
     volumes:
       - laravel-app-code:/var/www
 

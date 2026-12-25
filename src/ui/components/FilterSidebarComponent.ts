@@ -68,13 +68,4 @@ export class FilterSidebarComponent {
       ]);
     });
   }
-
-  public async sortBy(sortValue: string): Promise<void> {
-    await test.step(`Filters: sort catalog by "${sortValue}"`, async () => {
-      await Promise.all([
-        this.page.waitForResponse(isCatalogResponse),
-        this.sortSelect.selectOption(sortValue),
-      ]);
-    });
-  }
 }

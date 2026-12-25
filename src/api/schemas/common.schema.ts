@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export function createPaginatedSchema<T extends z.ZodTypeAny>(itemSchema: T) {
+export function createPaginatedSchema<T extends z.ZodType>(itemSchema: T) {
   return z.object({
     current_page: z.number().int().positive(),
     data: z.array(itemSchema),

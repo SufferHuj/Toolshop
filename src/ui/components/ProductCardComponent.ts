@@ -1,4 +1,4 @@
-import { test, type Locator, type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
 
 export class ProductCardComponent {
   public readonly allCards: Locator;
@@ -15,11 +15,5 @@ export class ProductCardComponent {
 
   public cardById(productId: string): Locator {
     return this.page.getByTestId(`product-${productId}`);
-  }
-
-  public async openById(productId: string): Promise<void> {
-    await test.step(`Catalog: open product card ${productId}`, async () => {
-      await this.cardById(productId).click();
-    });
   }
 }

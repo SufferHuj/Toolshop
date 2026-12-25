@@ -2,9 +2,8 @@ import 'dotenv/config';
 import { z } from 'zod';
 
 const envSchema = z.object({
-  UI_URL: z.string().url().default('http://localhost:4200'),
-  API_URL: z.string().url().default('http://localhost:8091'),
-  MAILPIT_URL: z.string().url().default('http://localhost:8025'),
+  UI_URL: z.url().default('http://localhost:4200'),
+  API_URL: z.url().default('http://localhost:8091'),
 
   DB_HOST: z.string().min(1).default('127.0.0.1'),
   DB_PORT: z.coerce.number().int().positive().default(3306),
@@ -12,16 +11,16 @@ const envSchema = z.object({
   DB_PASSWORD: z.string().default('root'),
   DB_NAME: z.string().min(1).default('toolshop'),
 
-  ADMIN_EMAIL: z.string().email().default('admin@practicesoftwaretesting.com'),
+  ADMIN_EMAIL: z.email().default('admin@practicesoftwaretesting.com'),
   ADMIN_PASSWORD: z.string().min(1).default('welcome01'),
-  CUSTOMER_EMAIL: z.string().email().default('customer@practicesoftwaretesting.com'),
+  CUSTOMER_EMAIL: z.email().default('customer@practicesoftwaretesting.com'),
   CUSTOMER_PASSWORD: z.string().min(1).default('welcome01'),
 });
 
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
-  console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
+  console.error('Invalid environment configuration:', JSON.stringify(parsed.error.issues, null, 2));
   throw new Error('Failed to validate environment variables via Zod.');
 }
 

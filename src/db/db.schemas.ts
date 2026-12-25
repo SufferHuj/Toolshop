@@ -10,7 +10,7 @@ export const dbUserRowSchema = z.object({
   id: z.string().min(10),
   first_name: z.string().min(1),
   last_name: z.string().min(1),
-  email: z.string().email(),
+  email: z.email(),
   password: z.string().min(20),
   role: z.string().min(1),
   enabled: z.number().int(),

@@ -73,11 +73,22 @@ export class ProductsApiClient extends BaseApiClient {
   }
 
   public async findFirstInStockProduct(): Promise<ProductSummary> {
-    const catalog = await this.listProducts({ is_rental: false });
-    const match = catalog.data.find((item) => item.in_stock && !item.is_rental);
-    if (!match) {
-      throw new Error('No in-stock purchasable product found in seeded catalog.');
+    const firstPage = await this.listProducts({ is_rental: false, page: 1 });
+    const firstMatch = firstPage.data.find((item) => item.in_stock && !item.is_rental);
+    if (firstMatch) {
+      return firstMatch;
     }
-    return match;
+
+    for (let page = 2; page <= firstPage.last_page; page += 1) {
+      const nextPage = await this.listProducts({ is_rental: false, page });
+      const match = nextPage.data.find((item) => item.in_stock && !item.is_rental);
+      if (match) {
+        return match;
+      }
+    }
+
+    throw new Error(
+      'No in-stock purchasable product found across catalog pages. Run "npm run sut:reset" to replenish stock.',
+    );
   }
 }

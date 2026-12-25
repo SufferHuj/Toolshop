@@ -65,7 +65,7 @@ async function main() {
   }
 
   // Default: up
-  run(`docker compose -f ${COMPOSE_FILE} up -d`);
+  run(`docker compose -f ${COMPOSE_FILE} up -d --remove-orphans`);
   await waitForHttp(`${API_URL}/status`, 'Toolshop API (/status)', 40, 2000);
 
   if (forceSeed || !(await isDatabaseSeeded())) {

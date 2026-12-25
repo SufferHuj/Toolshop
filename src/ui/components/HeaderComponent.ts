@@ -10,7 +10,7 @@ export class HeaderComponent {
   public readonly cartLink: Locator;
   public readonly cartQuantityBadge: Locator;
 
-  constructor(private readonly page: Page) {
+  constructor(page: Page) {
     this.homeLink = page.getByTestId('nav-home');
     this.signInLink = page.getByTestId('nav-sign-in');
     this.userMenuButton = page.getByTestId('nav-menu');
@@ -21,28 +21,9 @@ export class HeaderComponent {
     this.cartQuantityBadge = page.getByTestId('cart-quantity');
   }
 
-  public async openSignIn(): Promise<void> {
-    await test.step('Header: open Sign In page', async () => {
-      await this.signInLink.click();
-    });
-  }
-
-  public async openCart(): Promise<void> {
-    await test.step('Header: open Cart / Checkout', async () => {
-      await this.cartLink.click();
-    });
-  }
-
   public async openUserMenu(): Promise<void> {
     await test.step('Header: expand user menu', async () => {
       await this.userMenuButton.click();
-    });
-  }
-
-  public async signOut(): Promise<void> {
-    await test.step('Header: sign out current user', async () => {
-      await this.userMenuButton.click();
-      await this.signOutLink.click();
     });
   }
 }

@@ -21,7 +21,6 @@
   - Laravel REST API: `http://localhost:8091` (`/status` -> `{"version":"5.0","environment":"local","app_name":"Toolshop"}`)
   - Swagger UI: `http://localhost:8091/api/documentation`
   - MariaDB 10.6: `127.0.0.1:3306` (`DB_NAME=toolshop`, `root` / `root`)
-  - Mailpit: SMTP `1025`, Web UI & REST API `http://localhost:8025` (`/api/v1/info`, `/api/v1/messages`)
 - **Важные особенности приложения (учтены при ревью архитектуры):**
   1. **JWT TTL = 300 секунд (5 минут):** ответ `POST /users/login` возвращает `{"access_token":"...","token_type":"bearer","expires_in":300}`. При длинных прогонах нельзя полагаться на один вечный токен — фикстуры авторизации должны уметь получать свежий токен или переиспользовать валидный.
   2. **Тестовый атрибут в DOM:** фронтенд использует `data-test="..."` (уже настроено `testIdAttribute: 'data-test'` в `playwright.config.ts`).

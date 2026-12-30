@@ -1,6 +1,7 @@
-import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { test, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { type z } from 'zod';
 import { env } from '@config/env';
+import { assertStatusCode, parseResponse } from '../response';
 
 export interface RequestOptions {
   params?: Record<string, string | number | boolean | undefined>;
@@ -47,49 +48,40 @@ export abstract class BaseApiClient {
     return entries.length > 0 ? Object.fromEntries(entries) : undefined;
   }
 
+  private async send(
+    method: 'get' | 'post' | 'put' | 'delete',
+    path: string,
+    options: RequestOptions,
+  ): Promise<APIResponse> {
+    const url = this.buildUrl(path);
+    const headers = this.buildHeaders(options.headers);
+    const params = this.cleanParams(options.params);
+    const data = method === 'post' || method === 'put' ? options.data : undefined;
+
+    try {
+      return await this.request[method](url, { headers, params, data });
+    } catch (error) {
+      // Playwright's call log can include the URL, credentials and request headers.
+      const reason =
+        error instanceof Error && error.name === 'TimeoutError' ? 'timed out' : 'failed';
+      throw new Error(`${method.toUpperCase()} request ${reason}. Request details: [REDACTED]`);
+    }
+  }
+
   public async getRaw(path: string, options: RequestOptions = {}): Promise<APIResponse> {
-    return this.request.get(this.buildUrl(path), {
-      headers: this.buildHeaders(options.headers),
-      params: this.cleanParams(options.params),
-    });
+    return this.send('get', path, options);
   }
 
   public async postRaw(path: string, options: RequestOptions = {}): Promise<APIResponse> {
-    return this.request.post(this.buildUrl(path), {
-      headers: this.buildHeaders(options.headers),
-      params: this.cleanParams(options.params),
-      data: options.data,
-    });
+    return this.send('post', path, options);
   }
 
   public async putRaw(path: string, options: RequestOptions = {}): Promise<APIResponse> {
-    return this.request.put(this.buildUrl(path), {
-      headers: this.buildHeaders(options.headers),
-      params: this.cleanParams(options.params),
-      data: options.data,
-    });
+    return this.send('put', path, options);
   }
 
   public async deleteRaw(path: string, options: RequestOptions = {}): Promise<APIResponse> {
-    return this.request.delete(this.buildUrl(path), {
-      headers: this.buildHeaders(options.headers),
-      params: this.cleanParams(options.params),
-    });
-  }
-
-  private async assertStatusCode(
-    response: APIResponse,
-    expectedStatus: number | number[],
-  ): Promise<void> {
-    const allowed = Array.isArray(expectedStatus) ? expectedStatus : [expectedStatus];
-    const actual = response.status();
-    if (!allowed.includes(actual)) {
-      const bodyText = await response.text();
-      expect(
-        allowed,
-        `Expected HTTP ${allowed.join('/')} for ${response.url()}, got ${actual}. Body: ${bodyText}`,
-      ).toContain(actual);
-    }
+    return this.send('delete', path, options);
   }
 
   protected async executeAndExpectStatus(
@@ -99,7 +91,7 @@ export abstract class BaseApiClient {
   ): Promise<APIResponse> {
     return test.step(stepTitle, async () => {
       const response = await action();
-      await this.assertStatusCode(response, expectedStatus);
+      assertStatusCode(stepTitle, response.status(), expectedStatus);
       return response;
     });
   }
@@ -112,20 +104,7 @@ export abstract class BaseApiClient {
   ): Promise<z.infer<TSchema>> {
     return test.step(stepTitle, async () => {
       const response = await action();
-      await this.assertStatusCode(response, expectedStatus);
-
-      const rawJson: unknown = await response.json();
-      const parsed = schema.safeParse(rawJson);
-
-      if (!parsed.success) {
-        throw new Error(
-          `Zod contract validation failed in "${stepTitle}" (${response.url()}):\n` +
-            `${JSON.stringify(parsed.error.issues, null, 2)}\n` +
-            `Raw payload: ${JSON.stringify(rawJson)}`,
-        );
-      }
-
-      return parsed.data;
+      return parseResponse(stepTitle, response, expectedStatus, schema);
     });
   }
 }

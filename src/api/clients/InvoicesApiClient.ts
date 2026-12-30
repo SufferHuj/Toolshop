@@ -60,7 +60,7 @@ export class InvoicesApiClient extends BaseApiClient {
 
   public async getInvoiceById(invoiceId: string): Promise<InvoiceDetailResponse> {
     return this.executeAndParse(
-      `GET /invoices/${invoiceId}`,
+      'GET /invoices/:invoiceId',
       () => this.getInvoiceByIdRaw(invoiceId),
       200,
       invoiceDetailResponseSchema,

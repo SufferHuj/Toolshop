@@ -52,7 +52,7 @@ export class ProductsApiClient extends BaseApiClient {
 
   public async getProductById(productId: string): Promise<ProductDetail> {
     return this.executeAndParse(
-      `GET /products/${productId}`,
+      'GET /products/:productId',
       () => this.getProductByIdRaw(productId),
       200,
       productDetailSchema,

@@ -26,7 +26,7 @@ export class CartApiClient extends BaseApiClient {
 
   public async addItem(cartId: string, payload: AddCartItemRequest): Promise<CartMutationResponse> {
     return this.executeAndParse(
-      `POST /carts/${cartId} (add item)`,
+      'POST /carts/:cartId (add item)',
       () => this.addItemRaw(cartId, payload),
       200,
       cartMutationResponseSchema,
@@ -39,7 +39,7 @@ export class CartApiClient extends BaseApiClient {
 
   public async getCart(cartId: string): Promise<CartResponse> {
     return this.executeAndParse(
-      `GET /carts/${cartId}`,
+      'GET /carts/:cartId',
       () => this.getCartRaw(cartId),
       200,
       cartResponseSchema,
@@ -52,7 +52,7 @@ export class CartApiClient extends BaseApiClient {
     quantity: number,
   ): Promise<CartMutationResponse> {
     return this.executeAndParse(
-      `PUT /carts/${cartId}/product/quantity`,
+      'PUT /carts/:cartId/product/quantity',
       () =>
         this.putRaw(`/carts/${cartId}/product/quantity`, {
           data: { product_id: productId, quantity },
@@ -64,7 +64,7 @@ export class CartApiClient extends BaseApiClient {
 
   public async removeItem(cartId: string, productId: string): Promise<void> {
     await this.executeAndExpectStatus(
-      `DELETE /carts/${cartId}/product/${productId}`,
+      'DELETE /carts/:cartId/product/:productId',
       () => this.deleteRaw(`/carts/${cartId}/product/${productId}`),
       [200, 204],
     );
@@ -72,7 +72,7 @@ export class CartApiClient extends BaseApiClient {
 
   public async deleteCart(cartId: string): Promise<void> {
     await this.executeAndExpectStatus(
-      `DELETE /carts/${cartId}`,
+      'DELETE /carts/:cartId',
       () => this.deleteRaw(`/carts/${cartId}`),
       [200, 204],
     );

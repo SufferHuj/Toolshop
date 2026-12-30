@@ -82,7 +82,7 @@ To override connection settings or test accounts, copy [`.env.example`](.env.exa
 
 ## CI and reports
 
-On pushes and pull requests to `main`, [GitHub Actions](.github/workflows/ci.yml) runs TypeScript checks, ESLint, Prettier, and `npm audit` before starting the full suite in Docker. Playwright retains traces, screenshots, and videos for failed tests.
+On pushes and pull requests to `main`, [GitHub Actions](.github/workflows/ci.yml) runs TypeScript checks, ESLint, Prettier, and `npm audit` before starting the full suite in Docker. For failed tests, the [trace reporter](src/reporters/TraceRedactionReporter.ts) keeps action timings and HTTP methods and statuses. It removes request and response data, DOM snapshots, and images from the trace. Separate screenshots and videos are not redacted.
 
 GitHub Actions keeps test artifacts for 14 days. Runs on `main` publish the [Allure report](https://sufferhuj.github.io/Toolshop/) to GitHub Pages.
 
@@ -175,7 +175,7 @@ npm run test:mock  # UI-тесты с перехватом ответов
 
 ## CI и отчёты
 
-При отправке изменений в `main` и для pull request в эту ветку [GitHub Actions](.github/workflows/ci.yml) запускает проверку типов TypeScript, ESLint, Prettier и `npm audit`, затем выполняет полный набор тестов в Docker. При падении теста Playwright сохраняет трассировку, скриншот и видео.
+При отправке изменений в `main` и для pull request в эту ветку [GitHub Actions](.github/workflows/ci.yml) запускает проверку типов TypeScript, ESLint, Prettier и `npm audit`, затем выполняет полный набор тестов в Docker. При падении теста [обработчик трассировок](src/reporters/TraceRedactionReporter.ts) сохраняет время выполнения действий, HTTP-методы и статусы. Из трассировки удаляются данные запросов и ответов, снимки DOM и изображения. Маскирование не распространяется на отдельные скриншоты и видео.
 
 GitHub Actions хранит артефакты 14 дней. После прогонов в `main` на GitHub Pages публикуется [отчёт Allure](https://sufferhuj.github.io/Toolshop/).
 

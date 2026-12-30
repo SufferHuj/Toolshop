@@ -99,9 +99,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-html-report
-          path: |
-            playwright-report/
-            test-results/
+          # HTML already contains the redacted traces. Never upload raw worker output.
+          path: playwright-report/
           if-no-files-found: ignore
           retention-days: 14
 

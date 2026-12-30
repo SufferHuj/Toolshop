@@ -12,6 +12,8 @@ export default defineConfig({
     timeout: 10_000,
   },
   reporter: [
+    // Must run synchronously before HTML and Allure copy trace attachments.
+    ['./src/reporters/TraceRedactionReporter.ts'],
     ['list'],
     ['html', { open: 'never' }],
     [
@@ -32,7 +34,12 @@ export default defineConfig({
   ],
   use: {
     testIdAttribute: 'data-test',
-    trace: 'retain-on-failure',
+    trace: {
+      mode: 'retain-on-failure',
+      screenshots: false,
+      sources: false,
+      attachments: false,
+    },
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },

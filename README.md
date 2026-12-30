@@ -1,119 +1,187 @@
-# Toolshop — QA Automation Framework (TypeScript + Playwright + Zod + MariaDB)
+# Toolshop
 
-[![CI & Allure Report](https://github.com/SufferHuj/Toolshop/actions/workflows/ci.yml/badge.svg)](https://github.com/SufferHuj/Toolshop/actions/workflows/ci.yml)
-[![Allure Report](https://img.shields.io/badge/Allure_Report-GitHub_Pages-FF6C37)](https://sufferhuj.github.io/Toolshop/)
+[![CI](https://github.com/SufferHuj/Toolshop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SufferHuj/Toolshop/actions/workflows/ci.yml)
+[![Allure Report](https://img.shields.io/badge/Allure-Report-FF6C37)](https://sufferhuj.github.io/Toolshop/)
+[![Node.js 22](https://img.shields.io/badge/Node.js-22-43853D?logo=nodedotjs&logoColor=white)](.github/workflows/ci.yml)
 
-Эталонный фреймворк автоматизации тестирования веб-приложения и микросервисного бэкенда на современном стеке **TypeScript 5 (`strict`) + Playwright Test + Zod v4 + `mysql2` + Allure**, развёрнутый поверх полностью автономного Docker-стенда **Practice Software Testing (Toolshop v5)**.
+**English** · [Русский](#ru)
 
----
+Automated tests for the Toolshop demo store (Practice Software Testing, sprint 5). The checkout test creates a cart through the API, places the order in Chromium, then compares the invoice in the UI, the API response, and MariaDB.
 
-## 1. Технологический стек и инженерные решения
+**Stack** — TypeScript, Playwright Test, Zod, Faker, mysql2, MariaDB, Docker Compose.
 
-| Слой                       | Инструмент                                                                      | Зачем выбран и какие паттерны демонстрирует                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Язык и типизация**       | **TypeScript 5.8** (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`) | Полный отказ от `any` и `!` (non-null assertions), строгие path-алиасы (`@api/*`, `@ui/*`, `@db/*`, `@fixtures/*`, `@mocks/*`, `@data/*`, `@config/*`). |
-| **Test Runner / UI / API** | **`@playwright/test`**                                                          | Единый раннер с 4 проектами (`setup`, `api`, `ui-chromium`, `mocked`), `APIRequestContext`, `storageState`, `page.route` и `mergeTests`.                |
-| **Контракты и конфиг**     | **`zod`**                                                                       | Валидация JSON-ответов API и строк БД в рантайме + автоматический вывод TS-типов (`z.infer<>`) + fail-fast проверка `.env` при старте.                  |
-| **Слой БД**                | **`mysql2/promise`**                                                            | Строго **read-only** репозиторий к MariaDB (`SELECT`-гард, `multipleStatements: false`) в виде **worker-scoped** фикстуры с авто-закрытием пула.        |
-| **Генерация данных**       | **`@faker-js/faker`**                                                           | Фабрики изолированных пользователей и заказов для безопасного параллельного запуска (`fullyParallel: true`) без блокировок общих аккаунтов.             |
-| **Качество кода**          | **ESLint 9 (Type-Checked)** + **`eslint-plugin-playwright`** + **Prettier**     | Автоматическая защита от забытых `await` (`@typescript-eslint/no-floating-promises`, `playwright/missing-playwright-await`) и запрет `waitForTimeout`.  |
-| **Отчётность и CI**        | **Playwright HTML / Trace + `allure-playwright` v3 + GitHub Actions**           | Авто-разметка тестов метаданными Allure (`epic`, `layer`, `feature`, `severity`) через `{ auto: true }` фикстуру без засорения тест-кейсов.             |
+## Test suites
 
----
+| Suite                                            | What it checks                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| [API](tests/api/)                                | Response schemas, access control, catalog search, and cart operations          |
+| [UI](tests/ui/)                                  | Sign-in, customer and admin access, filters, and product details               |
+| [Database](tests/api/db-persistence.api.spec.ts) | User records and links between invoices, line items, and payments              |
+| [E2E](tests/ui/checkout-e2e.ui.spec.ts)          | Checkout and invoice consistency across the UI, API, and database              |
+| [Mocked UI](tests/mocked/)                       | Empty results, slow responses, out-of-stock items, and recovery after HTTP 500 |
 
-## 2. Архитектура фреймворка
+## Project structure
 
-```mermaid
-flowchart LR
-    Specs["Specs (api / ui / mocked)"] --> Fixtures["Merged Fixtures (mergeTests)"]
-    Fixtures --> Allure["Allure Auto-Fixture (auto: true)"]
-    Fixtures --> UI["UI Layer (Page & Component Objects)"]
-    Fixtures --> API["API Layer (BaseApiClient + Domain Clients)"]
-    Fixtures --> DB["DB Layer (Worker-Scoped ToolshopDbClient)"]
-    Specs --> Mocks["Network Mocks (page.route + Zod)"]
-    API --> Schemas["Zod Schemas (Runtime Contracts + Types)"]
-    DB --> DbSchemas["Zod DB Row Schemas (DECIMAL / NULL Safe)"]
-    UI --> SUT_UI["Docker: Angular 20 UI (:4200)"]
-    API --> SUT_API["Docker: Laravel REST API (:8091)"]
-    DB --> SUT_DB["Docker: MariaDB 10.6 (:3306)"]
-```
-
-### Структура проекта
+[Playwright fixtures](src/fixtures/index.ts) provide API clients, page objects, and a MariaDB connection pool per worker. Zod validates API responses and database rows. Before UI tests run, the [setup project](tests/setup/auth.setup.ts) signs in via the API and saves browser state for the customer and admin roles.
 
 ```text
-qa-ts-playwright-toolshop/
-├── .github/workflows/ci.yml        # CI: quality-gate -> Docker E2E -> Allure GitHub Pages
-├── docker/
-│   ├── docker-compose.toolshop.yml # Локальный стенд Toolshop (UI + API + Nginx + MariaDB)
-│   └── vhost.conf                  # Multi-arch Nginx FastCGI-конфигурация для Laravel API
-├── scripts/
-│   ├── sut.mjs                     # Кроссплатформенный оркестратор Docker + seed + health-wait
-│   ├── ci-summary.mjs              # Генератор GitHub Step Summary и метаданных Allure
-│   └── clean-reports.mjs           # Очистка старых отчётов перед полным прогоном
+Toolshop/
+├── docker/                # Angular, Laravel, Nginx, and MariaDB
+├── scripts/               # Environment setup and reporting
 ├── src/
-│   ├── config/
-│   │   ├── env.ts                  # Fail-fast валидация .env через Zod
-│   │   └── auth-paths.ts           # Пути и билдер storageState (.auth/*.json)
-│   ├── api/
-│   │   ├── clients/                # BaseApiClient (test.step + safeParse) + Auth/Products/Cart/Invoices
-│   │   └── schemas/                # Zod-схемы API + generic createPaginatedSchema
-│   ├── db/
-│   │   ├── db.schemas.ts           # Безопасная коэрсия MySQL DECIMAL и сохранение SQL NULL
-│   │   └── ToolshopDbClient.ts     # Read-only пул запросов к MariaDB
-│   ├── ui/
-│   │   ├── components/             # Header, FilterSidebar (GET/QUERY sync), ProductCard
-│   │   └── pages/                  # BasePage (one-shot session inject), Home, Login, ProductDetails, Checkout, Account*
-│   ├── mocks/
-│   │   └── network.mocks.ts        # Контрактные page.route моки, route.fetch патчинг и Promise-гейт
-│   ├── fixtures/
-│   │   ├── api.fixtures.ts         # Гостевые клиенты, adminAuthApi и изолированный registeredCustomer
-│   │   ├── ui.fixtures.ts          # Инъекция Page Objects
-│   │   ├── db.fixtures.ts          # Worker-scoped пул соединений к MariaDB
-│   │   ├── allure.fixtures.ts      # Auto-fixture разметки epic / layer / feature / severity
-│   │   └── index.ts                # Единый экспорт mergeTests(...) и expect
-│   └── data/
-│       ├── helpers.ts              # requireFirst<T> и escapeRegExp
-│       └── factories/user.factory.ts
-├── tests/
-│   ├── setup/auth.setup.ts         # Генерация storageState через API за ~150 мс без браузера
-│   ├── api/                        # Контракты, CRUD, RBAC (403 vs 200), BOLA/IDOR, MariaDB целостность
-│   ├── ui/                         # Поиск/фильтры (UI <-> API), RBAC сессии, сквозной API -> UI -> MariaDB чекаут
-│   └── mocked/                     # Пустой каталог, transient 500 + recovery, response patching, in-flight gate
-├── playwright.config.ts
-├── eslint.config.mjs
-└── tsconfig.json
+│   ├── api/               # Service clients and response schemas
+│   ├── config/            # Environment settings and session files
+│   ├── data/              # Test data factories and helpers
+│   ├── db/                # Read queries and row schemas
+│   ├── fixtures/          # Playwright fixtures and Allure metadata
+│   ├── mocks/             # Network interception
+│   └── ui/                # Page and component objects
+├── tests/                 # Setup, API, UI, and mocked UI tests
+└── playwright.config.ts   # Projects, dependencies, and reporters
 ```
+
+## Quick start
+
+Use Node.js 22.x (22.13 or later) and Docker with Compose. The [local environment](docker/docker-compose.toolshop.yml) uses ports `4200` (UI), `8091` (API), and `3306` (MariaDB). The defaults work without a `.env` file.
+
+**Use a dedicated test database.** If the API returns no products or the catalog check fails, [the startup script](scripts/sut.mjs) rebuilds the database tables and loads sample data.
+
+```bash
+git clone https://github.com/SufferHuj/Toolshop.git
+cd Toolshop
+npm ci
+npx playwright install chromium
+npm run sut:up
+npm run test:smoke
+```
+
+## Running tests
+
+Run these commands from the project root with the environment running. The mocked tests intercept selected requests and still use the local application.
+
+```bash
+npm test           # Full suite, clearing previous reports first
+npm run test:api   # REST API
+npm run test:ui    # Chromium, including checkout
+npm run test:db    # API and UI tests tagged @db
+npm run test:mock  # UI tests with intercepted responses
+```
+
+Use `npm run sut:stop` to stop the containers and keep the data.
+
+<details>
+<summary>Environment settings and cleanup</summary>
+
+To override connection settings or test accounts, copy [`.env.example`](.env.example) to `.env` and edit the values. [Zod](src/config/env.ts) validates them at startup.
+
+- `npm run sut:status` lists the containers and their status.
+- `npm run sut:reset` **drops the tables** and reloads sample data.
+- `npm run sut:down` **removes containers and volumes**, including the local database.
+
+</details>
+
+## CI and reports
+
+On pushes and pull requests to `main`, [GitHub Actions](.github/workflows/ci.yml) runs TypeScript checks, ESLint, Prettier, and `npm audit` before starting the full suite in Docker. Playwright retains traces, screenshots, and videos for failed tests.
+
+GitHub Actions keeps test artifacts for 14 days. Runs on `main` publish the [Allure report](https://sufferhuj.github.io/Toolshop/) to GitHub Pages.
+
+<details>
+<summary>Local reports and code checks</summary>
+
+`npm run check` runs without Docker. After a test run, use `npm run report` to open the Playwright HTML report. To view Allure locally, install Java and run `npx allure-commandline serve allure-results`.
+
+</details>
 
 ---
 
-## 3. Быстрый старт и команды
+<a name="ru"></a>
 
-Требования: **Node.js 22+** и запущенный **Docker Desktop**.
+[English](#toolshop) · **Русский**
 
-```bash
-# 1. Установка зависимостей и браузера Chromium
-npm install
-npx playwright install chromium
+Автотесты учебного интернет-магазина Toolshop (Practice Software Testing, пятый спринт). В сквозном сценарии тест создаёт корзину через API, оформляет заказ в Chromium, а затем сверяет данные счёта в интерфейсе, ответе API и MariaDB.
 
-# 2. Поднятие локального стенда Toolshop в Docker (UI + API + MariaDB) и авто-сидирование
-npm run sut:up
+**Стек** — TypeScript, Playwright Test, Zod, Faker, mysql2, MariaDB, Docker Compose.
 
-# 3. Полный прогон всех 32 тестов (setup + api + mocked + ui-chromium) с предварительной очисткой отчётов
-npm test
+## Что проверяется
+
+| Набор                                               | Основные проверки                                                                 |
+| --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [API](tests/api/)                                   | Схемы ответов, права доступа, поиск по каталогу и операции с корзиной             |
+| [UI](tests/ui/)                                     | Вход, права покупателя и администратора, фильтры и карточки товаров               |
+| [База данных](tests/api/db-persistence.api.spec.ts) | Записи пользователей и связи между счетами, позициями заказа и платежами          |
+| [E2E](tests/ui/checkout-e2e.ui.spec.ts)             | Оформление заказа и сверка счёта в интерфейсе, API и БД                           |
+| [Моки](tests/mocked/)                               | Пустая выдача, задержки, отсутствие товара и восстановление после ошибки HTTP 500 |
+
+## Структура проекта
+
+[Фикстуры Playwright](src/fixtures/index.ts) предоставляют тестам API-клиенты, объекты страниц и пул соединений с MariaDB на каждый рабочий процесс. Zod проверяет ответы API и строки из БД. Перед UI-тестами [проект setup](tests/setup/auth.setup.ts) выполняет вход через API и сохраняет состояние браузера для покупателя и администратора.
+
+```text
+Toolshop/
+├── docker/                # Angular, Laravel, Nginx и MariaDB
+├── scripts/               # Управление стендом и отчётами
+├── src/
+│   ├── api/               # Клиенты сервисов и схемы ответов
+│   ├── config/            # Настройки окружения и файлы сессий
+│   ├── data/              # Фабрики тестовых данных и утилиты
+│   ├── db/                # Запросы на чтение и схемы строк БД
+│   ├── fixtures/          # Фикстуры Playwright и метаданные Allure
+│   ├── mocks/             # Перехват сетевых запросов
+│   └── ui/                # Объекты страниц и компонентов
+├── tests/                 # Подготовка сессий, API, UI и подмена ответов
+└── playwright.config.ts   # Проекты, зависимости и настройки отчётов
 ```
 
-### Полезные скрипты
+## Быстрый старт
 
-| Команда                                       | Описание                                                                          |
-| --------------------------------------------- | --------------------------------------------------------------------------------- |
-| `npm run check`                               | Статический контроль качества: `tsc --noEmit` + `eslint .` + `prettier --check .` |
-| `npm run test:smoke`                          | Быстрый прогон критического `@smoke`-среза                                        |
-| `npm run test:api`                            | Все API, контрактные, RBAC и BOLA-тесты (`--project=api`)                         |
-| `npm run test:ui`                             | Все UI и гибридные E2E-тесты (`--project=ui-chromium`)                            |
-| `npm run test:db`                             | Сквозные тесты персистентности и реляционной целостности MariaDB (`--grep @db`)   |
-| `npm run test:mock`                           | Гибридные тесты устойчивости UI (`route.fulfill` + `route.fetch` поверх стенда)   |
-| `npm run report`                              | Открыть HTML-отчёт Playwright (с трейсами при падениях, не требует Java)          |
-| `npx allure-commandline serve allure-results` | Сгенерировать и открыть локальный Allure-отчёт (требуется установленная Java 8+)  |
-| `npm run clean:reports`                       | Очистить `allure-results`, `playwright-report` и `test-results`                   |
-| `npm run sut:reset`                           | Чистый сброс и пополнение остатков товаров (`migrate:fresh --seed --force`)       |
-| `npm run sut:stop` / `npm run sut:down`       | Остановить контейнеры / удалить контейнеры и тома стенда                          |
+Понадобятся Node.js 22.x (начиная с 22.13) и запущенный Docker с поддержкой Compose. [Локальный стенд](docker/docker-compose.toolshop.yml) использует порты `4200` (UI), `8091` (API) и `3306` (MariaDB). При стандартных настройках файл `.env` не нужен.
+
+**Используйте отдельную тестовую БД.** Если API не вернёт товары или проверка каталога завершится ошибкой, [скрипт запуска](scripts/sut.mjs) пересоздаст таблицы и загрузит тестовые данные.
+
+```bash
+git clone https://github.com/SufferHuj/Toolshop.git
+cd Toolshop
+npm ci
+npx playwright install chromium
+npm run sut:up
+npm run test:smoke
+```
+
+## Запуск тестов
+
+Выполняйте команды из корня проекта при запущенном стенде. Тесты с подменой ответов перехватывают отдельные запросы и используют локальное приложение.
+
+```bash
+npm test           # Полный прогон с очисткой предыдущих отчётов
+npm run test:api   # REST API
+npm run test:ui    # Chromium, включая оформление заказа
+npm run test:db    # API- и UI-тесты с тегом @db
+npm run test:mock  # UI-тесты с перехватом ответов
+```
+
+Чтобы остановить контейнеры и сохранить данные, выполните `npm run sut:stop`.
+
+<details>
+<summary>Настройки и очистка стенда</summary>
+
+Чтобы изменить параметры подключения или тестовые учётные записи, скопируйте [`.env.example`](.env.example) в `.env` и измените значения. При запуске их проверяет [Zod](src/config/env.ts).
+
+- `npm run sut:status` показывает список контейнеров и их состояние.
+- `npm run sut:reset` **удаляет таблицы** и заново загружает тестовые данные.
+- `npm run sut:down` **удаляет контейнеры и тома**, включая данные локальной БД.
+
+</details>
+
+## CI и отчёты
+
+При отправке изменений в `main` и для pull request в эту ветку [GitHub Actions](.github/workflows/ci.yml) запускает проверку типов TypeScript, ESLint, Prettier и `npm audit`, затем выполняет полный набор тестов в Docker. При падении теста Playwright сохраняет трассировку, скриншот и видео.
+
+GitHub Actions хранит артефакты 14 дней. После прогонов в `main` на GitHub Pages публикуется [отчёт Allure](https://sufferhuj.github.io/Toolshop/).
+
+<details>
+<summary>Локальные отчёты и проверки кода</summary>
+
+Команду `npm run check` можно выполнить без Docker. После прогона откройте HTML-отчёт Playwright командой `npm run report`. Для локального просмотра Allure установите Java и выполните `npx allure-commandline serve allure-results`.
+
+</details>
